@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b16">
+<title>RISE — Living Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#070b16;--muted:#8d97ad;--line:rgba(255,255,255,.1);--accent:#d7b66b}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:#f3f5fa;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+body{min-height:100svh;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#121a2c 0%,#090e1b 48%,#050811 100%)}
+.shell{min-height:100svh;display:flex;flex-direction:column;align-items:center;padding:clamp(20px,5vh,48px) 18px 22px;position:relative;isolation:isolate}
+.top{width:min(100%,760px);display:flex;justify-content:space-between;align-items:center;z-index:2}
+.brand{font-size:13px;letter-spacing:.34em;font-weight:700;color:#e8eaf0}.brand span{color:#c6a45e}
+.tag{font-size:10px;letter-spacing:.18em;color:#79849b;text-transform:uppercase}
+main{width:min(100%,760px);flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.eyebrow{font-size:10px;letter-spacing:.27em;text-transform:uppercase;color:#7f8ba5;margin:8px 0 15px}
+h1{font-size:clamp(27px,6vw,42px);font-weight:500;letter-spacing:-.045em;margin:0;text-align:center}
+.subtitle{color:#929cb1;font-size:13px;text-align:center;margin:10px 0 0;max-width:330px;line-height:1.6}
+.stage{width:min(82vw,410px);height:min(82vw,410px);max-height:43vh;min-height:250px;position:relative;margin:12px auto 4px;filter:drop-shadow(0 15px 48px rgba(0,0,0,.25))}
+canvas{width:100%;height:100%;display:block}
+.halo{position:absolute;inset:8%;border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 46%,rgba(106,139,193,.045) 58%,transparent 72%);mix-blend-mode:screen}
+.controls{width:min(100%,430px);z-index:2}
+.pillrow{display:flex;gap:8px;justify-content:center;margin:10px 0 18px}
+button{font:inherit;color:inherit;border:1px solid var(--line);background:rgba(255,255,255,.035);cursor:pointer;transition:all .22s}
+.switch{border-radius:999px;padding:10px 17px;font-size:12px;color:#aab3c5;letter-spacing:.04em}
+.switch[aria-pressed=true]{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:#fff}
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.state{border-radius:11px;padding:11px 6px;font-size:11px;color:#9da7ba}
+.state[aria-pressed=true]{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);color:#fff}
+.status{display:flex;justify-content:center;align-items:center;gap:8px;margin:17px 0 0;color:#9aa5b9;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.hint{color:#68748b;font-size:10px;text-align:center;margin-top:12px;letter-spacing:.04em}
+footer{width:min(100%,760px);display:flex;justify-content:space-between;align-items:center;color:#59647a;font-size:9px;letter-spacing:.14em;text-transform:uppercase;z-index:2}
+@media(max-height:700px){.shell{padding-top:16px}.stage{max-height:36vh;min-height:210px}.eyebrow{margin-bottom:8px}.subtitle{margin-top:5px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell" id="app">
+<header class="top"><div class="brand">RISE<span>.</span></div><div class="tag">Living intelligence · Demo</div></header>
+<main>
+<div class="eyebrow">Une présence. Deux énergies.</div>
+<h1 id="title">L'intelligence prend vie.</h1>
+<p class="subtitle" id="subtitle">Choisis un pilier et explore la façon dont son énergie réagit.</p>
+<div class="stage"><canvas id="orb" aria-label="Orbe énergétique animé"></canvas><div class="halo"></div></div>
+<section class="controls" aria-label="Commandes de démonstration">
+<div class="pillrow">
+<button class="switch" id="sport" aria-pressed="true">SPORT</button>
+<button class="switch" id="family" aria-pressed="false">FAMILLE</button>
+</div>
+<div class="states" id="states">
+<button class="state" data-state="rest" aria-pressed="true">Repos</button>
+<button class="state" data-state="listen" aria-pressed="false">Écoute</button>
+<button class="state" data-state="think" aria-pressed="false">Réflexion</button>
+<button class="state" data-state="speak" aria-pressed="false">Réponse</button>
+<button class="state" data-state="important" aria-pressed="false">Important</button>
+<button class="state" data-state="error" aria-pressed="false">Stabilisation</button>
+</div>
+<div class="status"><span class="dot" id="dot"></span><span id="status">Présence au repos</span></div>
+<p class="hint">Appuie sur les états pour observer les changements d'énergie.</p>
+</section>
+</main>
+<footer><span>CONSTRUIS DANS L'OMBRE.</span><span>EXPLOSE À LA LUMIÈRE.</span></footer>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('orb'),gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
+const title=document.getElementById('title'),subtitle=document.getElementById('subtitle'),status=document.getElementById('status'),dot=document.getElementById('dot');
+if(!gl){status.textContent='WebGL indisponible sur cet appareil';return}
+const vertex='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const fragment=`precision highp float;
+uniform vec2 res;uniform float t;uniform float mood;uniform float family;uniform float pulse;
+#define PI 3.14159265359
+float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float field(vec3 p){float n=noise(p*3.2+vec3(0.,t*.12,0.));float wave=sin(p.y*8.+t*(1.0+mood*.8)+sin(p.x*7.+t)*.6);return length(p)-(.69+.025*wave+.045*(n-.5)*(1.+mood));}
+vec3 normalAt(vec3 p){vec2 e=vec2(.002,0);return normalize(vec3(field(p+e.xyy)-field(p-e.xyy),field(p+e.yxy)-field(p-e.yxy),field(p+e.yyx)-field(p-e.yyx)));}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-.5*res)/min(res.x,res.y);float r=length(uv);vec3 col=vec3(0.);
+ float gold=family;vec3 cool=vec3(.31,.56,.88),warm=vec3(.91,.67,.32);vec3 base=mix(cool,warm,gold);
+ float breathe=sin(t*(family>.5?1.05:1.7))*.018;float radius=.69+breathe+(pulse*.025);
+ vec3 ro=vec3(0.,0.,2.55),rd=normalize(vec3(uv,-1.85));float travel=0.;float hit=0.;vec3 pos=vec3(0.);
+ for(int i=0;i<72;i++){pos=ro+rd*travel;float d=length(pos)-radius-.018*sin(pos.y*8.+t)*sin(pos.x*6.+t*.7);if(d<.003){hit=1.;break;}travel+=max(d*.62,.008);if(travel>4.)break;}
+ float aura=exp(-max(r-.48,0.)*7.)*(.06+.035*sin(t*1.5));
+ col+=base*aura;
+ if(hit>.5){
+ vec3 n=normalize(pos);vec3 light=normalize(vec3(-.5,.7,1.));float diff=max(dot(n,light),0.);float fres=pow(1.-max(dot(n,-rd),0.),2.5);
+ float grain=noise(pos*18.+t*.22);float veins=pow(max(0.,sin((pos.x*7.+pos.y*9.+pos.z*6.)*2.2+t*(1.+mood))),12.);
+ float inner=.45+.25*noise(pos*5.+t*.18);vec3 surface=base*(.24+diff*.7+fres*.8)+base*veins*(.3+mood*.8);
+ surface+=mix(vec3(.12,.22,.38),vec3(.45,.27,.09),gold)*grain*.12;
+ float spec=pow(max(dot(reflect(-light,n),-rd),0.),24.);surface+=vec3(1.)*spec*.55;
+ col=mix(col,surface,1.);col+=base*fres*.42;
+ }
+ float ringAngle=atan(uv.y,uv.x);float ringR=abs(length(uv*vec2(1.,.34))-.57-.018*sin(ringAngle*3.+t*(family>.5?.45:1.1)));
+ float ring=exp(-ringR*90.)*(.13+.12*sin(ringAngle*5.-t*1.4));col+=base*ring*(.55+mood*.55);
+ float filament=0.;for(int j=0;j<3;j++){float a=float(j)*2.094+t*(family>.5?.16:.3)*(j==1?-1.:1.);vec2 q=uv;float x=q.x*cos(a)-q.y*sin(a),y=q.x*sin(a)+q.y*cos(a);float d=abs(y-(.12*sin(x*9.+t*.6)))-.012;filament+=exp(-d*170.)*exp(-abs(x)*2.1);}
+ col+=base*filament*(.045+mood*.09);
+ float glow=exp(-r*4.2)*.08;col+=base*glow;
+ float vignette=smoothstep(1.05,.15,r);col*=vignette;
+ gl_FragColor=vec4(col,clamp(max(max(col.r,col.g),col.b)*1.7,0.,.94));
+}`;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+try{
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const U={res:gl.getUniformLocation(program,'res'),t:gl.getUniformLocation(program,'t'),mood:gl.getUniformLocation(program,'mood'),family:gl.getUniformLocation(program,'family'),pulse:gl.getUniformLocation(program,'pulse')};
+let kind=0,state='rest',start=performance.now(),pulse=0;
+function resize(){const d=Math.min(devicePixelRatio||1,1.8),w=Math.max(1,Math.floor(canvas.clientWidth*d)),h=Math.max(1,Math.floor(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
+const moods={rest:0,listen:.55,think:.8,speak:1,important:1.2,error:.35};
+function frame(now){resize();let elapsed=(now-start)/1000;let p=pulse*Math.exp(-elapsed*2.6);gl.uniform2f(U.res,canvas.width,canvas.height);gl.uniform1f(U.t,now*.001);gl.uniform1f(U.mood,moods[state]);gl.uniform1f(U.family,kind);gl.uniform1f(U.pulse,p);gl.drawArrays(gl.TRIANGLES,0,6);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}catch(e){status.textContent='Initialisation graphique impossible';console.error(e)}
+const names={rest:'Présence au repos',listen:'À l’écoute',think:'En réflexion',speak:'En réponse',important:'Message important',error:'Retour à l’équilibre'};
+function setState(s){state=s;pulse= s==='important'?1.5:s==='error'?.8:.25;start=performance.now();document.querySelectorAll('[data-state]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.state===s)));status.textContent=names[s];dot.style.opacity=s==='rest'?'.7':'1';}
+function setKind(k){kind=k;const fam=k===1;document.documentElement.style.setProperty('--accent',fam?'#d9ad61':'#a9b8cb');document.getElementById('sport').setAttribute('aria-pressed',String(!fam));document.getElementById('family').setAttribute('aria-pressed',String(fam));title.textContent=fam?'Une énergie qui rassemble.':'Une énergie qui te propulse.';subtitle.textContent=fam?'Une présence chaleureuse, attentive et apaisante.':'Une présence concentrée, vive et déterminée.';setState('rest');}
+document.getElementById('sport').addEventListener('click',()=>setKind(0));document.getElementById('family').addEventListener('click',()=>setKind(1));document.querySelectorAll('[data-state]').forEach(b=>b.addEventListener('click',()=>setState(b.dataset.state)));
+setKind(0);
+})();
+</script>
+</body></html>
