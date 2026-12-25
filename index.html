@@ -81,7 +81,7 @@ void main(){
  float gold=family;vec3 cool=vec3(.31,.56,.88),warm=vec3(.91,.67,.32);vec3 base=mix(cool,warm,gold);
  float breathe=sin(t*(family>.5?1.05:1.7))*.018;float radius=(family>.5?.665:.655)+breathe+(pulse*(.035+mood*.018));
  vec3 ro=vec3(0.,0.,2.55),rd=normalize(vec3(uv,-1.85));float travel=0.;float hit=0.;vec3 pos=vec3(0.);
- for(int i=0;i<72;i++){pos=ro+rd*travel;float ang=atan(pos.y,pos.x);float polar=atan(length(pos.xy),pos.z);float sportShape=.032*sin(ang*8.+t*(1.1+mood*1.8))+.018*cos(polar*11.-t*1.4);float familyShape=.025*sin(ang*4.+t*.28)*sin(polar*3.)+.014*cos(ang*3.-t*.22);float shape=mix(sportShape,familyShape,family);float motion=.018*sin(pos.y*8.+t*(1.0+mood*2.5))*sin(pos.x*6.+t*(.7+mood));float d=length(pos)-radius-shape-motion-(pulse*.055);if(d<.003){hit=1.;break;}travel+=max(d*.62,.008);if(travel>4.)break;}
+ for(int i=0;i<72;i++){pos=ro+rd*travel;float ang=atan(pos.y,pos.x);float polar=atan(length(pos.xy),pos.z);float sportShape=.032*sin(ang*8.+t*(1.1+mood*1.8))+.018*cos(polar*11.-t*1.4);float familyShape=.025*sin(ang*4.+t*.28)*sin(polar*3.)+.014*cos(ang*3.-t*.22);float shape=mix(sportShape,familyShape,family);float motion=(family>.5?.026:.038)*sin(pos.y*(family>.5?6.:10.)+t*(family>.5?.45:1.4+mood*3.2))*sin(pos.x*(family>.5?5.:9.)+t*(family>.5?.35:1.1+mood*2.4));float d=length(pos)-radius-shape-motion-(pulse*.055);if(d<.003){hit=1.;break;}travel+=max(d*.62,.008);if(travel>4.)break;}
  float aura=exp(-max(r-(family>.5?.50:.46),0.)*(family>.5?6.0:8.5))*(.045+.035*sin(t*(family>.5?.8:2.2)+mood));
  col+=base*aura;
  if(hit>.5){
@@ -96,6 +96,35 @@ void main(){
  float ring=exp(-ringR*(family>.5?75.:115.))*(.09+.13*sin(ringAngle*(family>.5?3.:7.)-t*(family>.5?.5:1.8+mood)));col+=base*ring*(.55+mood*.55);
  float filament=0.;for(int j=0;j<3;j++){float a=float(j)*2.094+t*(family>.5?.16:.3)*(j==1?-1.:1.);vec2 q=uv;float x=q.x*cos(a)-q.y*sin(a),y=q.x*sin(a)+q.y*cos(a);float d=abs(y-((family>.5?.075:.12)*sin(x*(family>.5?6.:11.)+t*(family>.5?.35:1.2+mood))))-(family>.5?.018:.009);filament+=exp(-d*170.)*exp(-abs(x)*2.1);}
  col+=base*filament*(family>.5?.11+mood*.13:.035+mood*.18);
+ // Noyau lumineux visible, plus intense pendant les états actifs.
+ float coreRadius=family>.5?.105:.078;
+ float core=exp(-r*r/(coreRadius*coreRadius))*(family>.5?.42:.34);
+ float coreBreath=.78+.22*sin(t*(family>.5?1.0:2.1)+mood*1.4);
+ col+=mix(base,vec3(1.,.91,.72),family)*core*coreBreath*(.8+mood*.8);
+ float bloom=exp(-r*(family>.5?7.5:10.))* (family>.5?.13:.10);
+ col+=base*bloom;
+ // Filaments orbitaux translucides : doux et entrelacés pour FAMILLE,
+ // plus tendus et rapides pour SPORT.
+ float orbit=0.;
+ for(int k=0;k<5;k++){
+   float fk=float(k);
+   float a=atan(uv.y,uv.x);
+   float spiral=sin(a*(family>.5?2.0+fk*.22:5.0+fk*.55)-t*(family>.5?.32:1.15+mood*1.6)+fk*1.7);
+   float target=(family>.5?.25:.20)+fk*(family>.5?.075:.065)+spiral*(family>.5?.018:.012);
+   orbit+=exp(-abs(r-target)*(family>.5?105.:145.))*(family>.5?.035:.024);
+ }
+ col+=base*orbit*(.65+mood*.9);
+ // Particules en suspension autour de l'entité.
+ float particles=0.;
+ for(int k=0;k<12;k++){
+   float fk=float(k);
+   float a=fk*2.399+t*(family>.5?.055:.18+ mood*.13);
+   float pr=.37+.12*sin(fk*4.1+t*(family>.5?.18:.55));
+   vec2 point=vec2(cos(a),sin(a))*pr;
+   float d=length(uv-point);
+   particles+=exp(-d*d*(family>.5?1800.:2600.))*(.12+.08*sin(t*2.+fk));
+ }
+ col+=mix(base,vec3(1.,.83,.56),family)*particles;
  float glow=exp(-r*4.2)*.08;col+=base*glow;
  float vignette=smoothstep(1.05,.15,r);col*=vignette;
  gl_FragColor=vec4(col,clamp(max(max(col.r,col.g),col.b)*1.7,0.,.94));
